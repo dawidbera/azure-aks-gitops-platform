@@ -10,6 +10,21 @@ spec:
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
+  name: monitoring-prometheus-query
+  namespace: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9090":
+      mode: PERMISSIVE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
   name: orders-strict-mtls
   namespace: orders
 spec:
