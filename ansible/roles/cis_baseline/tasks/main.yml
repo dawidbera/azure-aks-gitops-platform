@@ -1,0 +1,72 @@
+---
+- name: Disable unused legacy filesystems via modprobe
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/cis-filesystems.conf
+    mode: "0644"
+    owner: root
+    group: root
+    content: |
+      {% for fs in cis_baseline_disabled_filesystems %}
+      install {{ fs }} /bin/true
+      {% endfor %}
+
+- name: Ensure hardened permissions on sensitive identity files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    owner: root
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/passwd, group: root, mode: "0644" }
+    - { path: /etc/group, group: root, mode: "0644" }
+    - { path: /etc/shadow, group: shadow, mode: "0640" }
+  when: item.path is exists
+
+- name: Ensure sshd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Enforce CIS SSH daemon hardening baseline
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-cis-hardening.conf
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      Protocol 2
+      PermitRootLogin no
+      PasswordAuthentication no
+      PermitEmptyPasswords no
+      X11Forwarding no
+      MaxAuthTries {{ cis_baseline_ssh_max_auth_tries }}
+      ClientAliveInterval {{ cis_baseline_ssh_client_alive_interval }}
+      ClientAliveCountMax {{ cis_baseline_ssh_client_alive_count_max }}
+      AllowAgentForwarding no
+      AllowTcpForwarding no
+  notify: Restart sshd
+
+- name: Persist CIS kernel sysctl parameters
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-cis-baseline.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      {% for key, val in cis_baseline_sysctl_settings.items() %}
+      {{ key }} = {{ val }}
+      {% endfor %}
+  when: ansible_virtualization_type | default('') == 'docker'
+
+- name: Apply CIS kernel sysctl parameters on live hosts
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-cis-baseline.conf
+    reload: true
+  loop: "{{ cis_baseline_sysctl_settings | dict2items }}"
+  when: ansible_virtualization_type | default('') != 'docker'

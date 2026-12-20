@@ -1,0 +1,19 @@
+---
+cis_baseline_ssh_port: 22
+cis_baseline_ssh_max_auth_tries: 4
+cis_baseline_ssh_client_alive_interval: 300
+cis_baseline_ssh_client_alive_count_max: 0
+cis_baseline_sysctl_settings:
+  net.ipv4.ip_forward: "0"
+  net.ipv4.conf.all.accept_redirects: "0"
+  net.ipv4.conf.default.accept_redirects: "0"
+  net.ipv4.conf.all.send_redirects: "0"
+  net.ipv4.tcp_syncookies: "1"
+  kernel.randomize_va_space: "2"
+cis_baseline_disabled_filesystems:
+  - cramfs
+  - freevxfs
+  - jffs2
+  - hfs
+  - hfsplus
+  - udf

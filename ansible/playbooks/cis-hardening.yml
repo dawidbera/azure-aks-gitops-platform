@@ -1,0 +1,6 @@
+---
+- name: Apply CIS Level 1 baseline hardening to hybrid runners
+  hosts: all
+  become: true
+  roles:
+    - role: cis_baseline

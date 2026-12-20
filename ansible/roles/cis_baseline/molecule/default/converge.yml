@@ -1,0 +1,6 @@
+---
+- name: Converge CIS baseline role
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: cis_baseline

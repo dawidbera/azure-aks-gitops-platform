@@ -1,0 +1,13 @@
+---
+dependency:
+  name: galaxy
+driver:
+  name: docker
+platforms:
+  - name: ubuntu-cis-target
+    image: ubuntu:24.04
+    pre_build_image: true
+provisioner:
+  name: ansible
+verifier:
+  name: ansible

@@ -1,0 +1,22 @@
+---
+- name: Verify CIS hardening artifacts
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Check SSH CIS drop-in exists
+      ansible.builtin.stat:
+        path: /etc/ssh/sshd_config.d/99-cis-hardening.conf
+      register: cis_baseline_ssh_stat
+      failed_when: not cis_baseline_ssh_stat.stat.exists
+
+    - name: Check sysctl CIS configuration exists
+      ansible.builtin.stat:
+        path: /etc/sysctl.d/99-cis-baseline.conf
+      register: cis_baseline_sysctl_stat
+      failed_when: not cis_baseline_sysctl_stat.stat.exists
+
+    - name: Check disabled filesystems modprobe config exists
+      ansible.builtin.stat:
+        path: /etc/modprobe.d/cis-filesystems.conf
+      register: cis_baseline_modprobe_stat
+      failed_when: not cis_baseline_modprobe_stat.stat.exists
