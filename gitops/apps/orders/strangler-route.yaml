@@ -1,0 +1,39 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: orders-strangler-fig
+  namespace: orders
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - orders-gateway
+  http:
+    - name: strangler-header-override
+      match:
+        - headers:
+            X-Migration-Target:
+              exact: microservice
+          uri:
+            prefix: /api/orders
+      route:
+        - destination:
+            host: orders-microservice-stable
+            port:
+              number: 80
+          weight: 100
+    - name: strangler-weighted-split
+      match:
+        - uri:
+            prefix: /api/orders
+      route:
+        - destination:
+            host: orders-microservice-stable
+            port:
+              number: 80
+          weight: 20
+        - destination:
+            host: legacy-monolith
+            port:
+              number: 80
+          weight: 80

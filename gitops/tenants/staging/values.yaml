@@ -1,0 +1,20 @@
+tenant:
+  name: orders-service
+  environment: staging
+  namespace: orders-staging
+  workloadIdentityClientId: "00000000-0000-0000-0000-000000000000"
+canary:
+  enabled: true
+  steps:
+    - setWeight: 20
+    - pause: { duration: 30s }
+    - analysis:
+        templateName: http-sli-check
+    - setWeight: 50
+    - pause: { duration: 30s }
+  thresholds:
+    maxErrorRate: 0.01
+    maxP99LatencyMs: 250
+security:
+  mtlsMode: STRICT
+  requireSignedImages: true

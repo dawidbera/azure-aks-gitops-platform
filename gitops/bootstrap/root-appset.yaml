@@ -1,0 +1,56 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-and-workloads
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: staging
+            namespace: orders-staging
+            path: gitops/apps/orders
+          - env: prod
+            namespace: orders
+            path: gitops/apps/orders
+  template:
+    metadata:
+      name: "orders-{{.env}}"
+      labels:
+        environment: "{{.env}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/dawidbera/azure-aks-gitops-platform.git
+        targetRevision: main
+        path: "{{.path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{.namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-baseline
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/dawidbera/azure-aks-gitops-platform.git
+    targetRevision: main
+    path: gitops/platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

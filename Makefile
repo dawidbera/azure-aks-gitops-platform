@@ -45,8 +45,9 @@ build-images: ## Build multi-stage workload container images
 	docker build -t $(ORDERS_IMAGE) services/orders-microservice
 	docker build -t $(LEGACY_IMAGE) services/legacy-monolith
 
-gitops-validate: ## Dry-run validate GitOps manifests and test Kyverno policies
-	kubectl apply --dry-run=client -k gitops/platform
+gitops-validate: ## Build Kustomize GitOps manifests and run Kyverno policy tests
+	kubectl kustomize gitops/platform > /dev/null
+	kubectl kustomize gitops/apps/orders > /dev/null
 	kyverno test gitops/platform
 
 ansible-lint: ## Lint Ansible playbooks and roles

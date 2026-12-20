@@ -1,0 +1,33 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default-strict-mtls
+  namespace: istio-system
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: orders-strict-mtls
+  namespace: orders
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: orders-allow-mesh-and-prometheus
+  namespace: orders
+spec:
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            namespaces: ["istio-system", "orders", "monitoring"]
+      to:
+        - operation:
+            methods: ["GET", "POST"]
+            paths: ["/healthz", "/readyz", "/metrics", "/api/orders", "/api/orders/*"]

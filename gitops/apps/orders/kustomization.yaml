@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: orders
+resources:
+  - service-account.yaml
+  - services.yaml
+  - legacy-deployment.yaml
+  - analysis-template.yaml
+  - rollout.yaml
+  - virtual-service.yaml
+  - strangler-route.yaml

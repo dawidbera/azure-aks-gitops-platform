@@ -1,0 +1,31 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: orders-sli-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: orders.sli.rules
+      rules:
+        - alert: OrdersHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{namespace="orders",status=~"5.."}[2m]))
+            /
+            clamp_min(sum(rate(http_requests_total{namespace="orders"}[2m])), 1)
+            > 0.01
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Orders service 5xx error rate exceeded 1% SLI threshold"
+        - alert: OrdersHighP99Latency
+          expr: |
+            histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{namespace="orders"}[2m])) by (le))
+            > 0.25
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Orders service p99 latency exceeded 250ms SLI threshold"

@@ -1,0 +1,29 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: kyverno-supply-chain-tests
+policies:
+  - kyverno-cosign-policy.yaml
+resources:
+  - kyverno-test-resources.yaml
+results:
+  - policy: disallow-latest-tag
+    resources:
+      - orders-pod-valid
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-tag
+    resources:
+      - orders-pod-latest
+    kind: Pod
+    result: fail
+  - policy: require-non-root-containers
+    resources:
+      - orders-pod-valid
+    kind: Pod
+    result: pass
+  - policy: require-non-root-containers
+    resources:
+      - orders-pod-root
+    kind: Pod
+    result: fail

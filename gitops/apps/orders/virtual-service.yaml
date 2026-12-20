@@ -1,0 +1,39 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: orders-gateway
+  namespace: orders
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*"
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: orders-canary-vs
+  namespace: orders
+spec:
+  hosts:
+    - orders.platform.local
+  gateways:
+    - orders-gateway
+  http:
+    - name: primary
+      route:
+        - destination:
+            host: orders-microservice-stable
+            port:
+              number: 80
+          weight: 100
+        - destination:
+            host: orders-microservice-canary
+            port:
+              number: 80
+          weight: 0

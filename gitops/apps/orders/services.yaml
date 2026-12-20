@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-microservice-stable
+  namespace: orders
+  labels:
+    app: orders-microservice
+spec:
+  selector:
+    app: orders-microservice
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-microservice-canary
+  namespace: orders
+  labels:
+    app: orders-microservice
+spec:
+  selector:
+    app: orders-microservice
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: legacy-monolith
+  namespace: orders
+  labels:
+    app: legacy-monolith
+spec:
+  selector:
+    app: legacy-monolith
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
