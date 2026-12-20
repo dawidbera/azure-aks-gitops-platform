@@ -1,0 +1,5 @@
+location               = "westeurope"
+tenant_id              = "00000000-0000-0000-0000-000000000000"
+registry_name          = "acraksgitopsprod001"
+key_vault_name         = "kv-aks-gitops-prod-001"
+admin_group_object_ids = ["22222222-2222-2222-2222-222222222222"]
