@@ -1,5 +1,6 @@
 ---
 galaxy_info:
+  standalone: false
   role_name: cis_baseline
   author: dawidbera
   description: CIS Level 1 hardening baseline for Ubuntu Azure DevOps and GitHub self-hosted runners
