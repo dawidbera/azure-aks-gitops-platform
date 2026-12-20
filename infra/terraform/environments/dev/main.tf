@@ -25,7 +25,7 @@ module "acr" {
   location                    = module.network.location
   private_endpoints_subnet_id = module.network.private_endpoints_subnet_id
   log_analytics_workspace_id  = module.network.log_analytics_workspace_id
-  zone_redundancy_enabled     = false
+  zone_redundancy_enabled     = true
   tags                        = local.tags
 }
 

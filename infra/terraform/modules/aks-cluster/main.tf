@@ -11,6 +11,7 @@ resource "azurerm_kubernetes_cluster" "this" {
   azure_policy_enabled              = true
   local_account_disabled            = true
   role_based_access_control_enabled = true
+  automatic_upgrade_channel         = "patch"
   tags                              = var.tags
 
   default_node_pool {
@@ -22,7 +23,8 @@ resource "azurerm_kubernetes_cluster" "this" {
     max_count                    = var.max_node_count
     max_pods                     = 50
     os_disk_size_gb              = 64
-    os_disk_type                 = "Managed"
+    os_disk_type                 = "Ephemeral"
+    host_encryption_enabled      = true
     zones                        = var.availability_zones
     only_critical_addons_enabled = true
     temporary_name_for_rotation  = "systemtmp"

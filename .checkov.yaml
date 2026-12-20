@@ -1,0 +1,13 @@
+framework:
+  - terraform
+compact: true
+quiet: true
+soft-fail: false
+skip-path:
+  - .terraform
+  - infra/terraform/tests
+skip-check:
+  # Multi-region ACR geo-replication is explicitly out of MVP scope (single-region blueprint).
+  - CKV_AZURE_165
+  # Customer-managed DiskEncryptionSet requires a pre-existing Key Vault key outside the AKS module.
+  - CKV_AZURE_117

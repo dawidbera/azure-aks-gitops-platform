@@ -9,6 +9,7 @@ resource "azurerm_container_registry" "this" {
   retention_policy_in_days      = var.retention_days
   trust_policy_enabled          = true
   zone_redundancy_enabled       = var.zone_redundancy_enabled
+  data_endpoint_enabled         = true
   network_rule_bypass_option    = "AzureServices"
   export_policy_enabled         = false
   tags                          = var.tags
