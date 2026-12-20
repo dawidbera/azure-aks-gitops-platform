@@ -38,7 +38,7 @@ tf-sec: ## Run Checkov static security analysis on Terraform
 	checkov -d $(TF_DIR) --quiet
 
 test-services: ## Run Go and Python service unit tests
-	cd services/orders-microservice && go test -race ./...
+	(cd services/orders-microservice && go test -race ./...)
 	pytest services/legacy-monolith/tests
 
 build-images: ## Build multi-stage workload container images
