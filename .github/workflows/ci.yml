@@ -1,0 +1,100 @@
+name: Platform CI & Supply Chain
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+  security-events: write
+
+jobs:
+  services-and-hardening:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Go unit tests with race detector
+        working-directory: services/orders-microservice
+        run: go test -race -v ./...
+
+      - name: Run Python legacy-monolith unit tests
+        run: |
+          pip install --quiet pytest
+          pytest -v services/legacy-monolith/tests
+
+      - name: Lint Ansible CIS hardening role
+        run: |
+          pip install --quiet ansible ansible-lint
+          ansible-lint ansible/
+
+      - name: Validate Packer golden image template
+        uses: hashicorp/setup-packer@main
+        with:
+          version: "1.11.2"
+      - run: |
+          packer init packer/ubuntu-cis-runner.pkr.hcl
+          packer validate packer/ubuntu-cis-runner.pkr.hcl
+
+  gitops-and-kyverno:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Kustomize GitOps builds
+        run: |
+          kubectl kustomize gitops/platform > /dev/null
+          kubectl kustomize gitops/apps/orders > /dev/null
+
+      - name: Run Kyverno CEL policy tests
+        uses: kyverno/action-kyverno-cli@v0.1.0
+        with:
+          version: "v1.20.0"
+      - run: kyverno test gitops/platform
+
+  supply-chain:
+    runs-on: ubuntu-24.04
+    needs: [services-and-hardening, gitops-and-kyverno]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build workload container images
+        run: |
+          docker build -t orders-microservice:${{ github.sha }} services/orders-microservice
+          docker build -t legacy-monolith:${{ github.sha }} services/legacy-monolith
+
+      - name: Generate SPDX SBOM with Syft
+        uses: anchore/sbom-action@v0
+        with:
+          image: orders-microservice:${{ github.sha }}
+          format: spdx-json
+          output-file: orders.spdx.json
+
+      - name: Scan images with Trivy (HIGH/CRITICAL gate)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: orders-microservice:${{ github.sha }}
+          exit-code: "1"
+          severity: "HIGH,CRITICAL"
+
+      - name: Scan legacy-monolith image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: legacy-monolith:${{ github.sha }}
+          exit-code: "1"
+          severity: "HIGH,CRITICAL"
+
+      - name: Install Cosign & verify ephemeral local OCI signing flow
+        uses: sigstore/cosign-installer@v3
+      - run: ./tests/integration/verify_cosign_local.sh orders-microservice:${{ github.sha }}

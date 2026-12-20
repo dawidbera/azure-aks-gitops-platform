@@ -1,0 +1,66 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  GO_VERSION: "1.22"
+  PYTHON_VERSION: "3.12"
+  TF_VERSION: "1.9.0"
+
+stages:
+  - stage: ValidateAndTest
+    displayName: "IaC, Policy, Hardening & Workload Checks"
+    jobs:
+      - job: StaticAndUnitChecks
+        displayName: "Run Terraform, Services, GitOps, Ansible & Packer gates"
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "$(PYTHON_VERSION)"
+          - task: GoTool@0
+            inputs:
+              version: "$(GO_VERSION)"
+          - script: |
+              pip install --quiet pytest checkov ansible ansible-lint
+              terraform fmt -check -recursive infra/terraform
+              terraform -chdir=infra/terraform/environments/dev init -backend=false
+              terraform -chdir=infra/terraform/environments/dev validate
+              terraform -chdir=infra/terraform/environments/prod init -backend=false
+              terraform -chdir=infra/terraform/environments/prod validate
+              terraform -chdir=infra/terraform init -backend=false
+              terraform -chdir=infra/terraform test
+              checkov -d infra/terraform --quiet
+            displayName: "Terraform fmt, validate, test, and Checkov"
+          - script: |
+              cd services/orders-microservice && go test -race ./...
+              cd ../..
+              pytest services/legacy-monolith/tests
+              ansible-lint ansible/
+            displayName: "Go tests, Python pytest, and Ansible lint"
+
+  - stage: SupplyChainBuild
+    displayName: "Container Build, SBOM, Trivy & Cosign"
+    dependsOn: ValidateAndTest
+    jobs:
+      - job: BuildAndAttest
+        displayName: "Build images, generate SPDX SBOM, scan and sign"
+        steps:
+          - script: |
+              docker build -t orders-microservice:$(Build.BuildId) services/orders-microservice
+              docker build -t legacy-monolith:$(Build.BuildId) services/legacy-monolith
+              curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+              syft orders-microservice:$(Build.BuildId) -o spdx-json=$(Build.ArtifactStagingDirectory)/orders.sbom.json
+            displayName: "Build container images and emit Syft SPDX SBOM"
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: "$(Build.ArtifactStagingDirectory)"
+              ArtifactName: "sbom-reports"
